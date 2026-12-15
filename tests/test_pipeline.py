@@ -5,7 +5,7 @@ from solar_sim.config import SimulationConfig
 
 def _simulate():
     cfg = SimulationConfig()
-    meteo = weather.clearsky_year(cfg.location)
+    meteo = weather.climate_year(cfg.location)
     sim = generation.simulate(meteo, cfg.location, cfg.system)
     return cfg, *losses.apply_losses(sim, cfg.losses)
 
@@ -36,8 +36,24 @@ def test_economics_payback():
     assert len(res.cashflow) == cfg.economics.lifetime_years
 
 
+def test_climate_matches_monthly_norms():
+    cfg = SimulationConfig()
+    meteo = weather.climate_year(cfg.location)
+    monthly = meteo["ghi"].groupby(meteo.index.month).sum() / 1000
+    for m, norm in enumerate(weather.KYIV_MONTHLY_GHI, start=1):
+        assert abs(monthly[m] - norm) / norm < 0.1
+    assert (meteo["dhi"] <= meteo["ghi"] + 1).all()
+
+
+def test_specific_yield_realistic_for_kyiv():
+    cfg, sim, _ = _simulate()
+    specific = sim["p_net"].sum() / cfg.system.pdc0_kw
+    assert 950 < specific < 1350
+
+
 def test_run_writes_outputs(tmp_path):
-    run("clearsky", tmp_path)
-    for name in ["hourly.csv", "cashflow.csv", "daily_profiles.png",
+    run("climate", tmp_path)
+    for name in ["hourly.csv", "cashflow.csv", "monthly.csv", "losses.csv", "summary.json",
+                 "daily_profiles.png",
                  "monthly_energy.png", "losses.png", "payback.png"]:
         assert (tmp_path / name).exists()

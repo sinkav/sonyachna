@@ -54,12 +54,15 @@ def losses_breakdown(breakdown: pd.Series, path: Path) -> Path:
 
 def payback(cashflow: pd.DataFrame, path: Path) -> Path:
     """Накопичений грошовий потік: простий та дисконтований."""
+    start = cashflow["накопичено, грн"].iloc[0] - cashflow["грошовий потік, грн"].iloc[0]
+    years = [0, *cashflow.index]
     fig, ax = plt.subplots(figsize=(10, 5))
-    ax.plot(cashflow.index, cashflow["накопичено, грн"], label="Простий")
-    ax.plot(cashflow.index, cashflow["накопичено (дисконт.), грн"], label="Дисконтований")
+    ax.plot(years, [start / 1000, *(cashflow["накопичено, грн"] / 1000)], label="Простий")
+    ax.plot(years, [start / 1000, *(cashflow["накопичено (дисконт.), грн"] / 1000)],
+            label="Дисконтований")
     ax.axhline(0, color="black", lw=0.8)
     ax.set_xlabel("Рік експлуатації")
-    ax.set_ylabel("Накопичений потік, грн")
+    ax.set_ylabel("Накопичений потік, тис. грн")
     ax.set_title("Окупність станції")
     ax.grid(alpha=0.3)
     ax.legend()
